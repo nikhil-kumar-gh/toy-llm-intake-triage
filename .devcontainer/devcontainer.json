@@ -1,0 +1,37 @@
+{
+  "name": "LLMTestProject",
+  "workspaceFolder": "/workspace",
+  "dockerComposeFile": "../docker-compose.yaml",
+  "service": "client-box",
+  "runServices": ["client-box"],
+  // This is important; otherwise closing the VSCode window / shutting down will stop all other services.
+  // We don't necessarily want this; we'd like to still have those running in case
+  // we end up running another container on the same networks as the application.
+  "shutdownAction": "stopContainer",
+  "containerUser": "root",
+  "remoteUser": "root",
+  "updateRemoteUserUID": false,
+  "forwardPorts": [],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint@3.0.34",
+        "esbenp.prettier-vscode@12.4.0",
+        "vitest.explorer@1.52.2"
+      ],
+      "settings": {
+        // Without this, VSCode will use the in-build typescript language server to report errors.
+        // This may not be able to resolve your imports correctly.
+        // So we set this here explicitly to use the workspace typescript (devDependencies).
+        "js/ts.tsdk.path": "/workspace/lang-graph-experiment/node_modules/typescript/lib",
+        "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+        "prettier.prettierPath": "/workspace/lang-graph-experiment/node_modules/prettier",
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.formatOnSave": true,
+        "eslint.nodePath": "/workspace/lang-graph-experiment/node_modules",
+        "eslint.runtime": "/usr/bin/node",
+        "eslint.validate": ["javascript", "typescript"]
+      }
+    }
+  }
+}

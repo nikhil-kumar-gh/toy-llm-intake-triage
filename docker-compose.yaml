@@ -1,0 +1,142 @@
+services:
+  # Client container containing all the code.
+  # Can be used as a dev container.
+  client-box:
+    build:
+      context: ./services/client-box
+      dockerfile: Dockerfile
+    volumes:
+      # Project source (bind — live edits visible in container)
+      - type: bind
+        source: .
+        target: /workspace
+    environment:
+      CA_CERT_FILE_PATH: /workspace/pki/certificate-authority/certs/ca.crt
+      MODEL_ENDPOINT: https://proxy:443
+    networks:
+      client:
+        gw_priority: 1
+      edge:
+    # Include this so that 'docker compose down -v' does not target 'client-box'.
+    # Unless you manually specify 'docker compose --profile dev down -v'
+    profiles: ["dev"]
+
+  proxy:
+    image: nginx:stable-alpine-slim@sha256:8f06fd647c6687eae0fd7bee8a43df66e61edb9f093bb0a9079d69cb355b879b
+    networks:
+      edge:
+      backend:
+    volumes:
+      - type: bind
+        source: ./services/proxy/nginx.conf
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true
+    secrets:
+      - source: proxy-tls-cert
+        target: /etc/nginx/certs/server.crt
+      - source: proxy-tls-key
+        target: /etc/nginx/certs/server.key
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/health || exit 1",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: no
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  ollama:
+    image: ollama-server
+    environment:
+      - OLLAMA_NO_CLOUD=1
+      - OLLAMA_HOST=0.0.0.0:11434
+      # https://docs.ollama.com/docker#vulkan-support
+      - OLLAMA_VULKAN=1
+      - OLLAMA_IGPU_ENABLE=1
+      # For my specific machine, the iGPU is device 0: https://docs.ollama.com/gpu#gpu-selection-3
+      - GGML_VK_VISIBLE_DEVICES=0
+      - OLLAMA_CONTEXT_LENGTH=4096
+      # llama.cpp runner only
+      - OLLAMA_KV_CACHE_TYPE=f16
+      - OLLAMA_FLASH_ATTENTION=1
+      - OLLAMA_NUM_PARALLEL=1
+      - OLLAMA_SCHED_SPREAD=0
+      - OLLAMA_GPU_OVERHEAD=0
+      - OLLAMA_MAX_LOADED_MODELS=3
+      - OLLAMA_DEBUG=1
+    volumes:
+      - type: volume
+        source: ollama-disk
+        target: /root/.ollama
+      - type: bind
+        source: ./benchmark
+        target: /benchmark
+    secrets:
+      - source: ca-tls-cert
+        target: /etc/certs/ca.crt
+    networks:
+      backend:
+    devices:
+      - /dev/dri:/dev/dri
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: no
+    depends_on:
+      ollama-install:
+        condition: service_completed_successfully
+
+  ollama-install:
+    build:
+      context: ./services/ollama
+      dockerfile: Dockerfile
+    image: ollama-server
+    entrypoint: ["/model-install/pull-and-exit.sh"]
+    command: []
+    environment:
+      - OLLAMA_NO_CLOUD=1
+      - OLLAMA_HOST=0.0.0.0:11434
+    volumes:
+      - type: volume
+        source: ollama-disk
+        target: /root/.ollama
+      - type: bind
+        source: ./services/ollama/model-install
+        target: /model-install
+        read_only: true
+    networks:
+      client:
+    restart: no
+
+volumes:
+  ollama-disk:
+
+secrets:
+  proxy-tls-cert:
+    file: ./pki/proxy/certs/cert.pem
+  proxy-tls-key:
+    file: ./pki/proxy/keys/key.pem
+  ca-tls-cert:
+    file: ./pki/certificate-authority/certs/ca.crt
+
+networks:
+  # client-box (public internet connections)
+  client:
+    driver: bridge
+  # client-box and Load balancer
+  edge:
+    driver: bridge
+    internal: true
+  # Load balancer and Ollama server
+  backend:
+    driver: bridge
+    internal: true

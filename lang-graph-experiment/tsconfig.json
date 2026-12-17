@@ -1,0 +1,73 @@
+{
+    "compilerOptions": {
+        "strict": true,
+
+        // ── Strict sub-flags (explicitly shown for clarity; all implied by "strict": true) ──
+        "noImplicitAny": true,
+        "strictNullChecks": true,
+        "strictFunctionTypes": true,
+        "strictBindCallApply": true,
+        "strictPropertyInitialization": true,
+        "noImplicitThis": true,
+        "useUnknownInCatchVariables": true,
+        "alwaysStrict": true,
+        "strictBuiltinIteratorReturn": true,
+
+        // ── Additional type-safety checks ──
+        "noUncheckedIndexedAccess": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "exactOptionalPropertyTypes": true,
+        "noImplicitOverride": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+
+        // ── Dead-code / typo prevention ──
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "allowUnreachableCode": false,
+        "allowUnusedLabels": false,
+        "noUncheckedSideEffectImports": true,
+
+        // ── Module & interop ──
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "verbatimModuleSyntax": true,
+        "isolatedModules": true,
+        "resolveJsonModule": true,
+        "allowArbitraryExtensions": false,
+
+        // JS
+        "allowJs": false,
+        "maxNodeModuleJsDepth": 0,
+
+        // ── Output & build ──
+        "target": "ES2024",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "types": ["node"],
+        "outDir": "./dist",
+        "rootDir": "./src",
+        "declaration": true,
+        "declarationMap": true,
+        "sourceMap": true,
+        "noEmitOnError": true,
+        "skipLibCheck": true,
+        "incremental": true,
+
+        "moduleDetection": "force",
+        "useDefineForClassFields": true,
+
+        // ── Modern syntax constraints ──
+        // "erasableSyntaxOnly": true,
+        "isolatedDeclarations": true,
+
+        // ── Diagnostics ──
+        "noErrorTruncation": true,
+
+        // ── Package resolution security ──
+        "resolvePackageJsonExports": true,
+        "resolvePackageJsonImports": true
+    },
+    "include": ["./src/**/*.ts"],
+    "exclude": ["node_modules", "dist"]
+}
