@@ -1,13 +1,11 @@
 ## Overview
 
-_Disclaimer: This repository is for education and experimental purposes only. Code and content is NOT ready for production usage, and may contain dated software, omissions, and errors. Maintenance is best-effort. Use at your own risk. Please consult specialists prior to using in real environments. Views are my own and do not represent my employer._
+_Disclaimer: This repository is for education and experimental purposes only. Code and content is NOT ready for production usage, and may contain dated software, omissions, and errors. Use at your own risk. Please consult specialists prior to using in real environments. Views are my own and do not represent my employer._
 
-This repository contains a toy project making use of the Typescript LangChain SDK and the Ollama server to run an LLM-based application locally.
+This repository contains a toy project making use of the Typescript LangChain SDK and the Ollama server to run an LLM-based application locally. There are two portions:
 
-There are two portions:
-
-1. Rough latency benchmarking ([code root](./lang-graph-experiment/src/benchmark/))
-2. The application itself ([code root](./lang-graph-experiment/src/app/))
+1. [Rough latency benchmarking](./lang-graph-experiment/src/benchmark/))
+2. [The application itself](./lang-graph-experiment/src/app/))
 
 ## Structure
 
@@ -78,22 +76,22 @@ There are two portions:
   ollama-install ──(completed)──▶ ollama ──(healthy)──▶ proxy
 ```
 
-This topology helps keep services isolated from the public internet as much as possible, and avoids unncessary port forwarding:
+Overview:
 
 - `ollama` is the Ollama server. It's on its own internal backend network with no route to the internet.
 - `proxy` is an Nginx proxy. It terminates TLS using a self signed certificate and key.
-- `client-box` is able to hit the proxy endpoint at `https://proxy:443`. It has routes to the public internet, as it acts as a developer box (ex. npm registry hits). It is also for downloading models using `ollama pull`.
+- `client-box` is able to hit the proxy endpoint at `https://proxy:443`. It has routes to the public internet, as it acts as a developer box (ex. npm registry hits). It is also for downloading models using `ollama pull`. It is also meant to be able to access the `ollama` service through the `proxy`.
 - `ollama-install` is a one-shot container that pulls model weights into the shared `ollama-disk` volume.
 
-TCP over TLS (HTTPS) is used to communicate with the proxy. Certain routes are DENIED on the Ollama server. There is **no authentication or advanced authorization enabled at all**.
+The proxy requires HTTPS. Certain routes are DENIED on the Ollama server. There is **no authentication or advanced authorization enabled at all**.
 
 ## Setup
 
 ### Prerequisites
 
-Docker is the only main dependency.
+Must be using **rootless** Docker.
 
-There are also many `bash` shell scripts that execute host-side for benchmarking purposes; these have been tested on Debian 13 Linux. They **probably** work on MacOS, but no formal test has been performed.
+There are also many `bash` shell scripts that execute host-side for benchmarking purposes; these have been tested on Debian Linux 13.
 
 ### Create TLS Certificates for the Load Balancer
 
@@ -116,7 +114,7 @@ cd ./pki
 
 ## Start and Stop
 
-This runs the load balancer, api server, and database.
+This runs the load balancer, ollama server, and pull the models defined [in models.txt](./services/ollama/model-install/models.txt).
 
 ```bash
 # We specify 'proxy' to avoid starting the 'client-box' service.
@@ -157,8 +155,8 @@ pnpm run dev v6
 | [v2](./lang-graph-experiment/src/app/v2/index.ts) | Improved tool descriptions about inputs and ouptuts. Ignoring extra inputs.                                                                                                                                                                                                                                                         | [README.md](./lang-graph-experiment/src/app/v2/RESULTS.md) - Hallucinated identifiers being passed to tools.                                                                                                                                                                    |
 | [v3](./lang-graph-experiment/src/app/v3/index.ts) | Tool calls lookup whether an identifier exists in the database or not (`404_NOT_FOUND`).                                                                                                                                                                                                                                            | [README.md](./lang-graph-experiment/src/app/v3/RESULTS.md) - Hallucinated inputs persist. LLM is unable to distinguish cases of true 404 not found vs LLM hallucinated inputs.                                                                                                  |
 | [v4](./lang-graph-experiment/src/app/v4/index.ts) | Maintain a cache of valid identifiers in the harness based on prior tool calls; feedback mechanism to the LLM. Distinguish between `404_NOT_FOUND` and (new) `400_HALLUCINATED_INPUT`                                                                                                                                               | [README.md](./lang-graph-experiment/src/app/v4/RESULTS.md) - Other identifiers still being misinterpreted as other identifiers (ie. intakeId confused with an orderId). Some redundant tool calling. Excessive prose in LLM output during final turn + intermediate iterations. |
-| [v5](./lang-graph-experiment/src/app/v5/index.ts) | Distinguished all types of identifiers from each other. Updatd descriptions in tools with circumstances to NOT call certain tools. Adjusted prompt to reduce `AIMessage.content` verbosity. Replaced `AIMessage.content` with " " in subsequent iterations to reduce token output. Used Zod schema to further confine output shape. | [README.md](./lang-graph-experiment/src/app/v5/RESULTS.md) - made up tool names, tool calls for entities which we have already have in-memory in the harness.                                                                                                                   |
-| [v6](./lang-graph-experiment/src/app/v6/index.ts) | Added allback code for incorrect tool names. Introduced an object-cache in harness to hopefully avoid duplicate code lookups : `200_ALREADY_REQUESTED`. Set max iterations and token output counts for latency and cost contro.                                                                                                     | [README.md](./lang-graph-experiment/src/app/v6/RESULTS.md) - still some input hallucination, desired tool calling chain was not exhibited. But reached a limit on my desire to iterate on this.                                                                                 |
+| [v5](./lang-graph-experiment/src/app/v5/index.ts) | Distinguished all types of identifiers from each other. Updatd descriptions in tools with circumstances to NOT call certain tools. Adjusted prompt to reduce `AIMessage.content` verbosity. Replaced `AIMessage.content` with " " in subsequent iterations to reduce token output. Used Zod schema to further confine output shape. | [README.md](./lang-graph-experiment/src/app/v5/RESULTS.md) - LLM made up tool names. LLM made tool calls for entities which we have already have in-memory in the harness.                                                                                                      |
+| [v6](./lang-graph-experiment/src/app/v6/index.ts) | Added allback code for incorrect tool names. Introduced an object-cache in harness to hopefully avoid duplicate code lookups : `200_ALREADY_REQUESTED`. Set max iterations and token output counts for latency and cost contro.                                                                                                     | [README.md](./lang-graph-experiment/src/app/v6/RESULTS.md) - Still some input hallucination. The desired tool calling chain was not exhibited. But I reached a limit on my desire to iterate on this project.                                                                   |
 
 ## (Highly Informal) Inference Performance Measurement
 
@@ -167,7 +165,8 @@ pnpm run dev v6
 **Docker Container**
 
 ```bash
-./benchmark/docker-stats.sh
+cd ./benchmark
+.docker-stats.sh
 ```
 
 Press CTRL+C to stop metric collection.
@@ -177,7 +176,8 @@ Press CTRL+C to stop metric collection.
 Run a script on the host OS to collect logs.
 
 ```bash
-./benchmark/ollama-ps.sh
+cd ./benchmark
+./ollama-ps.sh
 ```
 
 ```bash
@@ -195,7 +195,8 @@ done'
 Then view the logs on the host (bind-mounted):
 
 ```bash
-cat ./benchmark/ollama_metrics.log
+cd ./benchmark
+cat ollama_metrics.log
 ```
 
 **(if present) AMD GPU**
