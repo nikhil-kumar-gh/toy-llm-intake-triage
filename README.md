@@ -4,7 +4,7 @@ _Disclaimer: This repository is for education and experimental purposes only. Co
 
 This repository contains a toy project making use of the Typescript LangChain SDK and the Ollama server to run an LLM-based application locally. There are two portions:
 
-1. [Rough latency benchmarking](./lang-graph-experiment/src/benchmark/))
+1. [Rough latency benchmarking](./lang-graph-experiment/src/benchmark/)) - [Hashnode Article](https://theedgecase.hashnode.dev/first-time-making-an-agent-understanding-inference-latency)
 2. [The application itself](./lang-graph-experiment/src/app/))
 
 ## Structure
@@ -237,16 +237,16 @@ Then inside the `client-box` container, run the following:
 ```bash
 cd ./lang-graph-experiment
 pnpm run build
-pnpm run benchmark
+pnpm run benchmark v2
 ```
 
 A warm-up prompt should be sent, followed by 2 prompts that expect multiple tokens in the response.
 
-```bash
-oot@ee2e66192d30:/workspace/lang-graph-experiment# pnpm run build
+````bash
+root@ee2e66192d30:/workspace/lang-graph-experiment# pnpm run build
 $ tsc
-root@ee2e66192d30:/workspace/lang-graph-experiment# pnpm run benchmark
-$ node dist/benchmark/index.js
+root@b936685efb69:/workspace/lang-graph-experiment# pnpm run benchmark v2
+$ node dist/benchmark/index.js v2
 =====================================================================================
 Starting Warming
 [
@@ -262,56 +262,35 @@ InputTokens (TOTAL): 33
 InputTokens (CACHED): 0
 InputTokens (UN-CACHED): 33
 OutputTokens: 2
-Generation (decode) [tokens/sec]: 13.542886937208404
-Prefill Speed [tokens/sec]: 40.147792540540145
-Total Latency (milliseconds/seconds): 10613.772056 ms / 10.613772056 sec
-Load Latency (milliseconds/seconds): 9638.240386 ms / 9.638240386 sec
-Processing Latency (uncached) (milliseconds): 821.963 ms / 0.821963 sec
-Generation Latency (milliseconds): 147.679 ms / 0.147679 sec
+Generation (decode) [tokens/sec]: 9.28975201007009
+Prefill Speed [tokens/sec]: 31.987189615213495
+Total Latency (milliseconds/seconds): 16155.011399 ms / 16.155011399 sec
+Load Latency (milliseconds/seconds): 14897.572813 ms / 14.897572813 sec
+Processing Latency (uncached) (milliseconds): 1031.663 ms / 1.031663 sec
+Generation Latency (milliseconds): 215.291 ms / 0.215291 sec
 =================================
 5
 =====================================================================================
 Starting Benchmark
 [
   HumanMessage {
-    "content": "Recite the preamble to the US Constitution. Do nothing else.",
-    "additional_kwargs": {},
-    "response_metadata": {}
-  },
-  HumanMessage {
-    "content": "The beginning should start 'We, the People of the United States'. The end should finish with 'this Constitution for the United States of America'",
+    "content": "Write a detailed, step-by-step tutorial on building a REST API with Python and FastAPI,covering project setup, routing, request validation, error handling, and deployment. Include a code example for each step.",
     "additional_kwargs": {},
     "response_metadata": {}
   }
 ]
 =================================
 STATS:
-InputTokens (TOTAL): 59
+InputTokens (TOTAL): 54
 InputTokens (CACHED): 0
-InputTokens (UN-CACHED): 59
-OutputTokens: 67
-Generation (decode) [tokens/sec]: 7.887975675837636
-Prefill Speed [tokens/sec]: 85.6519858195153
-Total Latency (milliseconds/seconds): 9227.473213 ms / 9.227473213 sec
-Load Latency (milliseconds/seconds): 2.541212 ms / 0.002541212 sec
-Processing Latency (uncached) (milliseconds): 688.834 ms / 0.688834 sec
-Generation Latency (milliseconds): 8493.941 ms / 8.493941 sec
+InputTokens (UN-CACHED): 54
+OutputTokens: 1024
+Generation (decode) [tokens/sec]: 6.3727247381208425
+Prefill Speed [tokens/sec]: 74.03467016183431
+Total Latency (milliseconds/seconds): 161554.826388 ms / 161.554826388 sec
+Load Latency (milliseconds/seconds): 5.539129 ms / 0.005539129 sec
+Processing Latency (uncached) (milliseconds): 729.388 ms / 0.729388 sec
+Generation Latency (milliseconds): 160684.8 ms / 160.6848 sec
 =================================
-"We, the People of the United States, in Order to form a more perfect Union, establish Justice, insure domestic Tranquility, provide for the common defence, promote the general Welfare, and secure the Blessings of Liberty to ourselves and our Posterity, do ordain and establish this Constitution for the United States of America."
-=================================
-STATS:
-InputTokens (TOTAL): 58
-InputTokens (CACHED): 0
-InputTokens (UN-CACHED): 58
-OutputTokens: 67
-Generation (decode) [tokens/sec]: 7.786292986583753
-Prefill Speed [tokens/sec]: 93.96745161891337
-Total Latency (milliseconds/seconds): 9288.05463 ms / 9.28805463 sec
-Load Latency (milliseconds/seconds): 3.293382 ms / 0.003293382 sec
-Processing Latency (uncached) (milliseconds): 617.235 ms / 0.617235 sec
-Generation Latency (milliseconds): 8604.865 ms / 8.604865 sec
-=================================
-I pledge allegiance to the flag of the United States of America: that I will support and defend it against all enemies, both foreign and domestic; that I will faithfully obey its laws; and that I will dedicate my life to serving it. I do so as a citizen of the United States, with liberty and justice for all.
-=====================================================================================
-root@ee2e66192d30:/workspace/lang-graph-experiment#
 ```
+````

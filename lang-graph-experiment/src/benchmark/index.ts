@@ -4,7 +4,7 @@ import { ChatOllama, type ChatOllamaInput } from "@langchain/ollama";
 import { readFileSync } from "node:fs";
 import { HumanMessage, type BaseMessageLike } from "@langchain/core/messages";
 import type { AIMessage } from "@langchain/langgraph-sdk";
-import { env } from "node:process";
+import { env, exit } from "node:process";
 
 const OLLAMA_BASE_URL = "https://proxy:443";
 const GENERAL_MODEL_NAME = "qwen3.5:4b";
@@ -60,6 +60,21 @@ async function benchmark(chat: ChatOllama): Promise<void> {
         )
     );
     chatRepsonse = (await chat.invoke(messageList)) as AIMessage;
+    printMetrics(chatRepsonse);
+    console.log(chatRepsonse.content);
+}
+
+async function benchmarkV2(chat: ChatOllama): Promise<void> {
+    const messageList: BaseMessageLike[] = new Array<BaseMessageLike>();
+    messageList.push(
+        new HumanMessage(
+            "Write a detailed, step-by-step tutorial on building a REST API with Python and FastAPI," +
+                "covering project setup, routing, request validation, error handling, and deployment. Include a code example for each step."
+        )
+    );
+    console.log("Starting Benchmark");
+    console.log(messageList);
+    const chatRepsonse = (await chat.invoke(messageList)) as AIMessage;
     printMetrics(chatRepsonse);
     console.log(chatRepsonse.content);
 }
@@ -144,7 +159,7 @@ function rateNsToSec(nsRate: number): number {
     return nsRate * NANOSECONDS_PER_SECOND;
 }
 
-async function main(): Promise<void> {
+async function main(version: string): Promise<void> {
     const agent: Agent = new Agent({
         connect: {
             timeout: 10_000,
@@ -167,11 +182,20 @@ async function main(): Promise<void> {
         fetch: sharedFetch as unknown as typeof fetch,
         think: false,
         disableStreaming: true,
-        keepAlive: "5m",
+        // Large enough so that between warm-up and benchmark, the model is already loaded.
+        keepAlive: "1m",
         // Default
         numBatch: 512,
         // 8 cores per socket on my machine x 1 socket
         numThread: 8,
+        // Deterministic output
+        temperature: 0,
+        // Reproducibility
+        seed: 42,
+        // Hard ceiling
+        numPredict: 1024,
+        // Fix context window
+        numCtx: 4096,
     };
     const chat: ChatOllama = new ChatOllama(chatInput);
     console.log(
@@ -181,10 +205,29 @@ async function main(): Promise<void> {
     console.log(
         "====================================================================================="
     );
-    await benchmark(chat);
+    switch (version) {
+        case "v1":
+            await benchmark(chat);
+            break;
+        case "v2":
+            await benchmarkV2(chat);
+            break;
+        default:
+            console.error(`Invalid version: ${version}`);
+            break;
+    }
     console.log(
         "====================================================================================="
     );
 }
 
-await main();
+if (process.argv.length != 3) {
+    console.error("Usage: pnpm run benchmark [v1|v2]");
+    exit(1);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+const version = process.argv[2]!;
+
+await main(version);
+exit(0);
