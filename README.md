@@ -4,8 +4,12 @@ _Disclaimer: This repository is for education and experimental purposes only. Co
 
 This repository contains a toy project making use of the Typescript LangChain SDK and the Ollama server to run an LLM-based application locally. There are two portions:
 
-1. [Rough latency benchmarking](./lang-graph-experiment/src/benchmark/)) - [Hashnode Article](https://theedgecase.hashnode.dev/first-time-making-an-agent-understanding-inference-latency)
-2. [The application itself](./lang-graph-experiment/src/app/))
+1. [Rough latency benchmarking](./lang-graph-experiment/src/benchmark/)
+2. [The application itself](./lang-graph-experiment/src/app/)
+
+## Related Content
+
+[Hashnode Article on Latency Measurements](https://theedgecase.hashnode.dev/local-llm-latency-laptop) - see more on [https://theedgecase.hashnode.dev](https://theedgecase.hashnode.dev/)
 
 ## Structure
 
@@ -21,59 +25,29 @@ This repository contains a toy project making use of the Typescript LangChain SD
 ### Service Configuration
 
 ```text
-                      ┌──────────────────────────┐
-                      │         INTERNET         │
-                      └───────┬──────────┬───────┘
-                              │          │
-   ═══════════════════════════╧══════════╧═══════════════
-    NETWORK: client  (bridge, external access)
-   ═════════════╤══════════════════════╤════════════════
-                │                      │
-                │ (default gw,         │ (pulls models)
-                │  gw_priority: 1)     │
-        ┌───────┴────────┐     ┌───────┴──────────┐
-        │   client-box   │     │  ollama-install  │
-        │  (profile:dev) │     │  (runs once,     │
-        │  /workspace    │     │   then exits)    │
-        │  CA cert path  │     │  builds image    │
-        └───────┬────────┘     │  "ollama-server" │
-                │              └───────┬──────────┘
-                │                      │
-                │                      ▼
-                │              ╔═══════════════╗
-                │              ║  ollama-disk  ║  (named volume,
-                │              ║   (volume)    ║   model weights)
-                │              ╚═══════╤═══════╝
-                │                      │
-   ═════════════╧═══════               │ mounted /root/.ollama
-    NETWORK: edge                      │
-    (internal, no internet)            │
-   ═════════════╤═══════               │
-                │ HTTPS :443           │
-                ▼                      │
-        ┌────────────────┐             │
-        │     proxy      │             │
-        │  nginx (TLS    │             │
-        │  termination)  │             │
-        │  healthcheck   │             │
-        │  :8080/health  │             │
-        └───────┬────────┘             │
-                │                      │
-   ═════════════╧══════════════════════╧════════════════
-    NETWORK: backend  (internal, no internet)
-   ═════════════╤════════════════════════════════════════
-                │ HTTP :11434
-                ▼
-        ┌────────────────┐
-        │     ollama     │
-        │  Vulkan iGPU   │
-        │  /dev/dri      │
-        │  OLLAMA_NO_    │
-        │  CLOUD=1       │
-        └────────────────┘
-
-  Startup order (depends_on):
-  ollama-install ──(completed)──▶ ollama ──(healthy)──▶ proxy
+ ┌───────────────────────────────┐
+ │          client-box           │
+ │  (example client doing        │
+ │   inference requests)         │
+ └───────────────┬───────────────┘
+                 │  HTTPS
+                 ▼
+ ┌───────────────────────────────┐
+ │             proxy             │
+ │      nginx · TLS termination  │
+ └───────────────┬───────────────┘
+                 │  HTTP
+                 ▼
+ ┌───────────────────────────────┐        ┌──────────────────────────┐
+ │            ollama             │◄───────│      ollama-install      │
+ └───────────────┬───────────────┘        └────────────┬─────────────┘
+                 │                                     │
+                 └──────────────────┬──────────────────┘
+                                    ▼
+                          ┌───────────────────┐
+                          │    ollama-disk    │
+                          │ (model storage)   │
+                          └───────────────────┘
 ```
 
 Overview:
@@ -90,6 +64,10 @@ The proxy requires HTTPS. Certain routes are DENIED on the Ollama server. There 
 ### Prerequisites
 
 Must be using **rootless** Docker.
+
+Must have a **Docker account** with at least **READ scopes on public repositories**. For first-time image pulls, must be logged in with credentials present either in `~/.docker/config.json` or a secret helper (recommended). This is for [Docker Hardened Images](https://docs.docker.com/dhi/) for [node](https://hub.docker.com/hardened-images/catalog/dhi/node/images).
+
+- _Note: you can use a different node image, but you must update the [client-box Dockerfile](./services/client-box/Dockerfile) accordingly._
 
 There are also many `bash` shell scripts that execute host-side for benchmarking purposes; these have been tested on Debian Linux 13.
 
